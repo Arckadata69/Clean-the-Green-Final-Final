@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b4a3b6c4b21fd514698af91cae429096
+guid: 8bf6ec2b875ad3344a9891fb9bb50355
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6814142447464357462
-    second: Dawn_0
+      213: -1497505558579577842
+    second: Back Button (Circle)_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Dawn_0
+      name: Back Button (Circle)_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 5760
-        height: 10240
+        width: 250
+        height: 250
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 65e160ef372b09e50800000000000000
-      internalID: 6814142447464357462
+      spriteID: e0cf0bbe0aac73be0800000000000000
+      internalID: -1497505558579577842
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Dawn_0: 6814142447464357462
+      Back Button (Circle)_0: -1497505558579577842
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
