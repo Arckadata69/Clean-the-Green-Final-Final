@@ -8,6 +8,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Menu.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/Game.unity
+    guid: b675521d27835f643a483f7ecafb31f4
+  - enabled: 1
+    path: Assets/Scenes/MiniGame.unity
+    guid: d71b0fe5051fac2469ac4ee05aa5a136
+  - enabled: 1
+    path: Assets/Scenes/Almanac.unity
+    guid: f10b4e7977b649f4fae190f5ce69b31a
+  - enabled: 1
+    path: Assets/Scenes/Shop.unity
+    guid: b4c353933dca95d4b917e577dd6fd48d
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
