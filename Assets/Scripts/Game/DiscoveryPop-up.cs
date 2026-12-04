@@ -1,9 +1,10 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 // Put on your Canvas. 'panel' = full-screen root (dimmer + card), starts hidden.
+// 'sunray' = the Sunray blocker object. It is only active while the pop-up is open.
 // Click/tap anywhere to close.
 public class DiscoveryPopup : MonoBehaviour
 {
@@ -14,9 +15,12 @@ public class DiscoveryPopup : MonoBehaviour
 
     [Header("References")]
     public GameObject panel;
+    [Tooltip("The Sunray object (blocker). Hidden at start, shown only while the pop-up is open.")]
+    public GameObject sunray;
     [Tooltip("The card itself (scaled during the pop-in).")]
     public RectTransform card;
-    public Image trashImage;
+    [Tooltip("A SpriteRenderer (not a UI Image) that shows the trash sprite.")]
+    public SpriteRenderer trashRenderer;
     public TMP_Text titleText;
     public TMP_Text nameText;
 
@@ -36,6 +40,7 @@ public class DiscoveryPopup : MonoBehaviour
         IsOpen = false;
         closedAt = -10f;
         if (panel) panel.SetActive(false);
+        if (sunray) sunray.SetActive(false);   // never blocks clicks at launch
     }
 
     public void Show(TrashEntry entry, int number)
@@ -44,13 +49,10 @@ public class DiscoveryPopup : MonoBehaviour
 
         if (titleText) titleText.text = title;
         if (nameText) nameText.text = string.Format(nameFormat, number, entry.name);
-        if (trashImage)
-        {
-            trashImage.sprite = entry.sprite;
-            trashImage.preserveAspect = true;
-        }
+        if (trashRenderer) trashRenderer.sprite = entry.sprite;
 
         panel.SetActive(true);
+        if (sunray) sunray.SetActive(true);    // blocker on only while open
         IsOpen = true;
         openedFrame = Time.frameCount;
         StopAllCoroutines();
@@ -61,8 +63,10 @@ public class DiscoveryPopup : MonoBehaviour
     {
         if (!IsOpen || Time.frameCount <= openedFrame) return;
         // Close on release so the same click that opened it can't close it.
-        if (Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended))
-            Close();
+        bool released =
+            (Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame) ||
+            (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasReleasedThisFrame);
+        if (released) Close();
     }
 
     public void Close()
@@ -70,6 +74,14 @@ public class DiscoveryPopup : MonoBehaviour
         IsOpen = false;
         closedAt = Time.unscaledTime;
         if (panel) panel.SetActive(false);
+        if (sunray) sunray.SetActive(false);   // blocker off again
+    }
+
+    // Safety net: if this object is disabled/destroyed while open, don't leave the blocker on.
+    void OnDisable()
+    {
+        if (sunray) sunray.SetActive(false);
+        IsOpen = false;
     }
 
     IEnumerator PopIn()

@@ -10,11 +10,11 @@ public class TrashEntry
     public TrashCategory category;
     [Tooltip("0 = use the default weight for its category")]
     public float weight = 0f;
-    [Tooltip("0 = normal item. 1000 means a 1 in 1000 chance per spawn")]
+    [Tooltip("COLLECTIBLES ONLY (ignored for other categories). 1000 = a 1 in 1000 chance per spawn. 0 = never spawns.")]
     public int oneIn = 0;
 }
 
-// Spawn animation + hover outline settings (shown as a foldout on the spawner)
+// Spawn animation + hover/press outline settings (shown as a foldout on the spawner)
 [System.Serializable]
 public class TrashFx
 {
@@ -22,7 +22,7 @@ public class TrashFx
     public float spawnDuration = 0.6f;
     [Range(0f, 0.6f)] public float squashAmount = 0.3f;
 
-    [Header("Hover Outline")]
+    [Header("Hover / Press Outline")]
     [Tooltip("Drag SpriteSilhouette.shader here (needed so it's included in builds).")]
     public Shader outlineShader;
     public Color outlineColor = Color.white;
@@ -31,6 +31,30 @@ public class TrashFx
     [Tooltip("How far the soft glow reaches, in world units.")]
     public float glowSize = 0.1f;
     [Range(0f, 1f)] public float glowStrength = 0.25f;
+
+    [Header("Collectible Gold Glow")]
+    public Color collectibleOutlineColor = Color.white;
+    public Color collectibleGlowColor = new Color(1f, 0.84f, 0f, 1f); // Gold
+    public float collectibleGlowSize = 0.16f;
+    [Range(0f, 1f)] public float collectibleGlowStrength = 0.7f;
+
+    public TrashFx CloneForEntry(TrashEntry entry)
+    {
+        TrashFx copy = (TrashFx)MemberwiseClone();
+
+        if (entry != null && entry.category == TrashCategory.Collectible)
+        {
+            copy.outlineColor = collectibleOutlineColor;
+            copy.glowSize = collectibleGlowSize;
+            copy.glowStrength = collectibleGlowStrength;
+        }
+        else
+        {
+            copy.outlineColor = Color.white;
+        }
+
+        return copy;
+    }
 }
 
 public class TrashSpawner : MonoBehaviour
@@ -125,18 +149,18 @@ public class TrashSpawner : MonoBehaviour
         t.transform.localScale = Vector3.one * (trashSize / longest);
 
         t.transform.SetParent(map, true);          // moves with the map when it slides
-        t.Setup(pick, sortingOrder, fx);
+        t.Setup(pick, sortingOrder, fx != null ? fx.CloneForEntry(pick) : null);
         return true;
     }
 
     TrashEntry Roll(TrashEntry[] home, bool mix)
     {
-        // 1) Rare items stay on their own map: each rolls its own 1-in-N chance
+        // 1) Collectibles stay on their own map: each rolls its own 1-in-N chance
         if (home != null)
             foreach (var e in home)
-                if (e.oneIn > 0 && Random.value < rareBoost / e.oneIn) return e;
+                if (e.category == TrashCategory.Collectible && e.oneIn > 0 && Random.value < rareBoost / e.oneIn) return e;
 
-        // 2) Normal items: weighted pick from this map, or from all maps when mixing
+        // 2) Normal trash (everything except collectibles): weighted pick from this map, or from all maps when mixing
         TrashEntry[][] pools = mix ? new[] { forest, beach, city } : new[] { home };
 
         float total = 0f;
@@ -144,7 +168,7 @@ public class TrashSpawner : MonoBehaviour
         {
             if (pool == null) continue;
             foreach (var e in pool)
-                if (e.oneIn <= 0) total += WeightOf(e);
+                if (e.category != TrashCategory.Collectible) total += WeightOf(e);
         }
         if (total <= 0f) return null;
 
@@ -155,7 +179,7 @@ public class TrashSpawner : MonoBehaviour
             if (pool == null) continue;
             foreach (var e in pool)
             {
-                if (e.oneIn > 0) continue;
+                if (e.category == TrashCategory.Collectible) continue;
                 last = e;
                 r -= WeightOf(e);
                 if (r <= 0f) return e;

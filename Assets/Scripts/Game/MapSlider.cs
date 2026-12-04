@@ -1,10 +1,14 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class MapSlider : MonoBehaviour
 {
-    [SerializeField] Transform[] maps;       // Map 1, Map 2, Map 3 (in order)
-    [SerializeField] float spacing = 0f;     // 0 = auto (one map width)
+    [SerializeField] Transform[] maps;          // Map 1, Map 2, Map 3 (in order)
+    [SerializeField] string[] mapNames = { "Forest", "Beach", "City Park" };
+    [SerializeField] TMP_Text mapNameLabel;     // Drag your [NAME] TextMeshPro label here
+
+    [SerializeField] float spacing = 0f;        // 0 = auto (one map width)
     [SerializeField] float duration = 0.4f;
     [SerializeField] int startIndex = 0;
 
@@ -20,16 +24,19 @@ public class MapSlider : MonoBehaviour
     public int Index => index;
     public Transform CurrentMap => maps[index];
     public bool IsSliding { get; private set; }
+    public string CurrentMapName => GetMapName(index);
 
     void Awake()
     {
-        index = startIndex;
-        centerX = maps[startIndex].localPosition.x;
+        index = Mathf.Clamp(startIndex, 0, maps.Length - 1);
+        centerX = maps[index].localPosition.x;
         if (spacing <= 0f) spacing = MapWidth(maps[0]);
 
         for (int i = 0; i < maps.Length; i++)
             SetX(maps[i], TargetX(i));
+
         UpdateArrows();
+        UpdateMapNameLabel();
     }
 
     public void Next()     => Go(+1);   // maps slide left
@@ -41,6 +48,7 @@ public class MapSlider : MonoBehaviour
         if (n == index) return;
         index = n;
         UpdateArrows();
+        UpdateMapNameLabel();
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Slide());
     }
@@ -64,6 +72,22 @@ public class MapSlider : MonoBehaviour
         for (int i = 0; i < maps.Length; i++) SetX(maps[i], TargetX(i));
 
         IsSliding = false;
+    }
+
+    string GetMapName(int i)
+    {
+        if (mapNames != null && i >= 0 && i < mapNames.Length && !string.IsNullOrWhiteSpace(mapNames[i]))
+            return mapNames[i];
+
+        return maps != null && i >= 0 && i < maps.Length && maps[i] != null
+            ? maps[i].name
+            : string.Empty;
+    }
+
+    void UpdateMapNameLabel()
+    {
+        if (mapNameLabel != null)
+            mapNameLabel.text = GetMapName(index);
     }
 
     float TargetX(int i) => centerX + (i - index) * spacing;
