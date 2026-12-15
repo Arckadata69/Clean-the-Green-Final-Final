@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.EventSystems;
 
 [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D))]
@@ -18,6 +19,18 @@ public class TrashPickup : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
     [SerializeField] Color bagFullTextColor = new Color(1f, 0.2f, 0.2f, 1f);
     [SerializeField] int popupSortingOffset = 25;
 
+    [Header("SFX (drag your own clips; several = random pick)")]
+    [SerializeField] AudioClip[] spawnSfx;
+    [SerializeField] AudioClip[] pickupSfx;
+    [Tooltip("Collectibles. Empty = uses Pickup Sfx.")]
+    [SerializeField] AudioClip[] collectibleSfx;
+    [SerializeField] AudioClip[] bagFullSfx;
+    [Range(0f, 1f)] [SerializeField] float sfxVolume = 1f;
+    [Tooltip("Random pitch between these two values (same value twice = no variation).")]
+    [SerializeField] Vector2 sfxPitchRange = new Vector2(0.95f, 1.05f);
+    [Tooltip("Optional: route through your SFX mixer group so your volume/mute settings apply.")]
+    [SerializeField] AudioMixerGroup sfxMixerGroup;
+
     TrashEntry entry;
     TrashFx fx;
     SpriteRenderer sr;
@@ -25,6 +38,7 @@ public class TrashPickup : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
     TrashPopEffect popEffect;
     bool busy;
     bool popping;
+    bool pressed;
 
     Vector3 restScale;
     float restWorldScale = 1f;
@@ -55,6 +69,8 @@ public class TrashPickup : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
         boxCol.size = e.sprite.bounds.size;
         boxCol.offset = e.sprite.bounds.center;
         name = "Trash - " + e.name;
+
+        PlaySfx(spawnSfx);
 
         restScale = transform.localScale;
         if (restScale.sqrMagnitude < 0.0001f)
@@ -113,6 +129,7 @@ public class TrashPickup : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
         }
         else if (!SackDisplay.TryAdd(entry))
         {
+            PlaySfx(bagFullSfx);
             SpawnPopupText(
                 transform.position,
                 "Bag full go to minigame",
@@ -128,11 +145,17 @@ public class TrashPickup : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
             ShowBagCountPopup();
         }
 
+        bool isCollectible = entry.category == TrashCategory.Collectible;
+        PlaySfx(isCollectible && collectibleSfx != null && collectibleSfx.Length > 0 ? collectibleSfx : pickupSfx);
+
+        ScoreManager.Instance?.AddPickupScore(entry.category == TrashCategory.Collectible);
+
         PlayerPrefs.SetInt("picked_" + id, before + 1);
         TrashTracker.Register(entry, before == 0);   // counts it + shows discovery popup
 
         popping = true;
         hovering = false;
+        pressed = false;
         if (outlineRoot != null) outlineRoot.SetActive(false);
 
         if (popEffect == null)
@@ -142,6 +165,40 @@ public class TrashPickup : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
             popEffect.PlayPopAndDestroy();
         else
             Destroy(gameObject);
+    }
+
+    // ---------- SFX ----------
+
+    // Shared voices so every trash doesn't carry its own AudioSource
+    static AudioSource[] sfxVoices;
+    static int sfxNext;
+
+    void PlaySfx(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return;
+        AudioClip clip = clips[Random.Range(0, clips.Length)];
+        if (clip == null) return;
+
+        if (sfxVoices == null || sfxVoices.Length == 0 || sfxVoices[0] == null)
+        {
+            var host = new GameObject("TrashPickup SFX");
+            sfxVoices = new AudioSource[8];
+            for (int i = 0; i < sfxVoices.Length; i++)
+            {
+                sfxVoices[i] = host.AddComponent<AudioSource>();
+                sfxVoices[i].playOnAwake = false;
+                sfxVoices[i].spatialBlend = 0f;   // 2D
+            }
+        }
+
+        AudioSource src = sfxVoices[sfxNext];
+        sfxNext = (sfxNext + 1) % sfxVoices.Length;
+
+        src.outputAudioMixerGroup = sfxMixerGroup;
+        src.clip = clip;
+        src.volume = sfxVolume;
+        src.pitch = Random.Range(Mathf.Min(sfxPitchRange.x, sfxPitchRange.y), Mathf.Max(sfxPitchRange.x, sfxPitchRange.y));
+        src.Play();
     }
 
     void ShowBagCountPopup()
